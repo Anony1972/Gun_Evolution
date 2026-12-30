@@ -1,0 +1,295 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny all unspecified paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Reusable Hardened Global Helpers ----
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdminClaim() {
+      return request.auth.token.email == '2418a16@sc.gyo6.net' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && isAdminClaim();
+    }
+
+    function isStrLen(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStrMax(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNumRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isStringList(val, minLen, maxLen) {
+      return val is list &&
+        val.size() >= minLen &&
+        val.size() <= maxLen &&
+        (val.size() == 0 || val[0] is string);
+    }
+
+    function isNumberList(val, minLen, maxLen) {
+      return val is list &&
+        val.size() >= minLen &&
+        val.size() <= maxLen &&
+        (val.size() == 0 || val[0] is number);
+    }
+
+    function userSaveRequiredKeys() {
+      return [
+        'uid', 'nick', 'linkedAcctId', 'tut', 'coins', 'best', 'bestLv', 'maxStg',
+        'accountXp', 'equippedCustomGunId', 'eqSkin', 'eqAura', 'eqMelee',
+        'ownSkins', 'ownAuras', 'ownMelee', 'friends', 'seen',
+        'dailyMissionsDate', 'dailyMissionsProgress', 'dailyMissionsClaimed',
+        'gunGrades', 'weaponSkins', 'saveTs', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    function isValidUserSaveProfile(data, userId) {
+      return data.keys().hasAll(userSaveRequiredKeys()) &&
+        data.keys().hasOnly(userSaveRequiredKeys()) &&
+        data.uid == userId &&
+        isStrLen(data.nick, 1, 30) &&
+        isStrMax(data.linkedAcctId, 32) &&
+        isNumRange(data.tut, 0, 1) &&
+        isNumRange(data.coins, 0, 999999999) &&
+        isNumRange(data.best, 0, 9999999) &&
+        isNumRange(data.bestLv, 1, 999) &&
+        isNumRange(data.maxStg, 1, 15) &&
+        isNumRange(data.accountXp, 0, 99999999) &&
+        isStrMax(data.equippedCustomGunId, 64) &&
+        isStrLen(data.eqSkin, 1, 32) &&
+        isStrLen(data.eqAura, 1, 32) &&
+        isStrLen(data.eqMelee, 1, 32) &&
+        isStringList(data.ownSkins, 1, 20) &&
+        isStringList(data.ownAuras, 1, 20) &&
+        isStringList(data.ownMelee, 1, 20) &&
+        isStringList(data.friends, 0, 40) &&
+        isNumberList(data.seen, 1, 130) &&
+        isStrLen(data.dailyMissionsDate, 8, 16) &&
+        data.dailyMissionsProgress is map &&
+        data.dailyMissionsProgress.size() <= 10 &&
+        isStringList(data.dailyMissionsClaimed, 0, 10) &&
+        data.gunGrades is map &&
+        data.gunGrades.size() <= 160 &&
+        data.weaponSkins is map &&
+        data.weaponSkins.size() <= 180 &&
+        isNumRange(data.saveTs, 0, 9999999999999) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function userSaveUpdatableKeys() {
+      return [
+        'nick', 'linkedAcctId', 'tut', 'coins', 'best', 'bestLv', 'maxStg',
+        'accountXp', 'equippedCustomGunId', 'eqSkin', 'eqAura', 'eqMelee',
+        'ownSkins', 'ownAuras', 'ownMelee', 'friends', 'seen',
+        'dailyMissionsDate', 'dailyMissionsProgress', 'dailyMissionsClaimed',
+        'gunGrades', 'weaponSkins', 'saveTs', 'updatedAt'
+      ];
+    }
+
+    function customGunRequiredKeys() {
+      return [
+        'cid', 'uid', 'n', 'cat', 'ty', 'desc', 'cal', 'c', 'mech', 'bulletKind',
+        'fireMode', 'prompt', 'rpm', 'pen', 'hs', 'knock', 'homing', 'hitSlow',
+        'silenced', 'scoped', 'dual', 'alternateFire', 'gatling', 'mag', 'tk',
+        'r', 'b', 's', 'f', 'p', 'v', 'l', 'w', 'x', 'd', 'z', 'ml', 'muzzleY',
+        'parts', 'createdAtMs', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    function customGunAllowedKeys() {
+      return [
+        'cid', 'uid', 'n', 'cat', 'ty', 'desc', 'cal', 'c', 'mech', 'bulletKind',
+        'fireMode', 'prompt', 'rpm', 'pen', 'hs', 'knock', 'homing', 'hitSlow',
+        'silenced', 'scoped', 'dual', 'alternateFire', 'gatling', 'mag', 'tk',
+        'r', 'b', 's', 'f', 'p', 'v', 'l', 'w', 'x', 'd', 'z', 'ml', 'muzzleY',
+        'parts', 'projShape', 'projGrenadeId', 'projColor', 'projScale', 'projSpin', 'projTrail',
+        'projDesc', 'projParts', 'projTraits', 'projBounces', 'projSplitCount',
+        'projChainCount', 'projTraitDesc', 'createdAtMs', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    // Inlined checks avoid helper call/parameter evaluation overhead so customGun
+    // create/update stays well below Firestore's 1,000-expression-per-request limit.
+    function isValidCustomGun(data, userId, gunId) {
+      return data.keys().hasAll(customGunRequiredKeys()) &&
+        data.keys().hasOnly(customGunAllowedKeys()) &&
+        data.cid == gunId &&
+        data.uid == userId &&
+        data.n is string && data.n.size() > 0 && data.n.size() <= 60 &&
+        data.cat is string && data.cat.size() > 0 && data.cat.size() <= 32 &&
+        data.ty is string && data.ty.size() > 0 && data.ty.size() <= 32 &&
+        data.desc is string && data.desc.size() <= 240 &&
+        data.cal is string && data.cal.size() <= 32 &&
+        data.c is string && data.c.size() > 0 && data.c.size() <= 16 &&
+        data.mech is string && data.mech.size() > 0 && data.mech.size() <= 20 &&
+        data.bulletKind is string && data.bulletKind.size() > 0 && data.bulletKind.size() <= 20 &&
+        data.fireMode is string && data.fireMode.size() <= 16 &&
+        data.prompt is string && data.prompt.size() <= 240 &&
+        data.rpm >= 1 && data.rpm <= 10000 &&
+        data.pen <= 100 &&
+        data.hs <= 20 &&
+        data.knock <= 2000 &&
+        data.homing <= 100 &&
+        data.hitSlow <= 1 &&
+        data.silenced is bool &&
+        data.scoped is bool &&
+        data.dual is bool &&
+        data.alternateFire is bool &&
+        data.gatling is bool &&
+        data.mag >= 1 && data.mag <= 2000 &&
+        data.tk <= 2000 &&
+        data.r <= 20 &&
+        data.b <= 50 &&
+        data.s <= 3.15 &&
+        data.f <= 50 &&
+        data.p <= 100 &&
+        data.v <= 10000 &&
+        data.l <= 30 &&
+        data.w <= 100 &&
+        data.x <= 1000 &&
+        data.d >= 1 && data.d <= 100000 &&
+        data.z <= 10 &&
+        data.ml <= 300 &&
+        data.muzzleY >= -100 && data.muzzleY <= 100 &&
+        data.parts is list && data.parts.size() <= 64 &&
+        (data.parts.size() == 0 || data.parts[0] is map) &&
+        (!('projShape' in data) || (data.projShape is string && data.projShape.size() <= 20)) &&
+        (!('projGrenadeId' in data) || (data.projGrenadeId is string && data.projGrenadeId.size() <= 24)) &&
+        (!('projColor' in data) || (data.projColor is string && data.projColor.size() <= 20)) &&
+        (!('projScale' in data) || (data.projScale >= 0.4 && data.projScale <= 3.5)) &&
+        (!('projSpin' in data) || (data.projSpin >= -24 && data.projSpin <= 24)) &&
+        (!('projTrail' in data) || (data.projTrail is string && data.projTrail.size() <= 12)) &&
+        (!('projDesc' in data) || (data.projDesc is string && data.projDesc.size() <= 120)) &&
+        (!('projParts' in data) || (data.projParts is list && data.projParts.size() <= 12 && (data.projParts.size() == 0 || data.projParts[0] is map))) &&
+        (!('projTraits' in data) || (data.projTraits is list && data.projTraits.size() <= 10 && (data.projTraits.size() == 0 || data.projTraits[0] is string))) &&
+        (!('projBounces' in data) || (data.projBounces >= 1 && data.projBounces <= 10)) &&
+        (!('projSplitCount' in data) || (data.projSplitCount >= 2 && data.projSplitCount <= 12)) &&
+        (!('projChainCount' in data) || (data.projChainCount >= 1 && data.projChainCount <= 10)) &&
+        (!('projTraitDesc' in data) || (data.projTraitDesc is string && data.projTraitDesc.size() <= 120)) &&
+        data.createdAtMs >= 0 && data.createdAtMs <= 9999999999999 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function customGunUpdatableKeys() {
+      return [
+        'n', 'cat', 'ty', 'desc', 'cal', 'c', 'mech', 'bulletKind',
+        'fireMode', 'prompt', 'rpm', 'pen', 'hs', 'knock', 'homing', 'hitSlow',
+        'silenced', 'scoped', 'dual', 'alternateFire', 'gatling', 'mag', 'tk',
+        'r', 'b', 's', 'f', 'p', 'v', 'l', 'w', 'x', 'd', 'z', 'ml', 'muzzleY',
+        'parts', 'projShape', 'projGrenadeId', 'projColor', 'projScale', 'projSpin', 'projTrail',
+        'projDesc', 'projParts', 'projTraits', 'projBounces', 'projSplitCount',
+        'projChainCount', 'projTraitDesc', 'updatedAt'
+      ];
+    }
+
+    // ---- Collection Rules ----
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid);
+
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        (request.auth.uid == userId || isAdminClaim()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isValidUserSaveProfile(incoming(), userId);
+
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        (request.auth.uid == userId || isAdminClaim()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(userSaveUpdatableKeys()) &&
+        isValidUserSaveProfile(incoming(), userId);
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /customGuns/{gunId} {
+        allow get: if isValidId(userId) && isValidId(gunId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(gunId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isValidCustomGun(incoming(), userId, gunId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          (
+            isAdminClaim() ||
+            (request.auth.uid == userId && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid)
+          );
+
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(gunId) &&
+          incoming().cid == existing().cid &&
+          incoming().uid == existing().uid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().createdAtMs == existing().createdAtMs &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(customGunUpdatableKeys()) &&
+          isValidCustomGun(incoming(), userId, gunId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          (
+            isAdminClaim() ||
+            (request.auth.uid == userId && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid)
+          );
+
+        allow delete: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(gunId) &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          (
+            isAdminClaim() ||
+            (request.auth.uid == userId && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid)
+          );
+      }
+    }
+  }
+}

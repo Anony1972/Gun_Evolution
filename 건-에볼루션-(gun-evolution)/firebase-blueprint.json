@@ -1,0 +1,401 @@
+{
+  "entities": {
+    "UserSaveProfile": {
+      "title": "UserSaveProfile",
+      "description": "Cross-device persistent player account profile and game progression save state.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nick": {
+          "type": "string",
+          "description": "Player display nickname (1-30 chars).",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "linkedAcctId": {
+          "type": "string",
+          "description": "Optional legacy/custom account ID label (e.g. applepie_com).",
+          "maxLength": 32
+        },
+        "tut": {
+          "type": "number",
+          "description": "Tutorial completion flag (0 or 1)."
+        },
+        "coins": {
+          "type": "number",
+          "description": "Current player coin balance."
+        },
+        "best": {
+          "type": "number",
+          "description": "Best kill count in a single run."
+        },
+        "bestLv": {
+          "type": "number",
+          "description": "Highest level reached in a single run."
+        },
+        "maxStg": {
+          "type": "number",
+          "description": "Highest unlocked map stage (1-15)."
+        },
+        "accountXp": {
+          "type": "number",
+          "description": "Cumulative account XP for military rank progression."
+        },
+        "equippedCustomGunId": {
+          "type": "string",
+          "description": "ID of currently equipped AI custom gun, or empty string if none.",
+          "maxLength": 64
+        },
+        "eqSkin": {
+          "type": "string",
+          "description": "Currently equipped skin ID.",
+          "maxLength": 32
+        },
+        "eqAura": {
+          "type": "string",
+          "description": "Currently equipped aura ID.",
+          "maxLength": 32
+        },
+        "eqMelee": {
+          "type": "string",
+          "description": "Currently equipped melee weapon ID.",
+          "maxLength": 32
+        },
+        "ownSkins": {
+          "type": "array",
+          "description": "Owned skin IDs (bounded list, max 20)."
+        },
+        "ownAuras": {
+          "type": "array",
+          "description": "Owned aura IDs (bounded list, max 20)."
+        },
+        "ownMelee": {
+          "type": "array",
+          "description": "Owned melee weapon IDs (bounded list, max 20)."
+        },
+        "friends": {
+          "type": "array",
+          "description": "Friend user IDs (bounded list, max 40)."
+        },
+        "seen": {
+          "type": "array",
+          "description": "Discovered codex gun indices (bounded list, max 130)."
+        },
+        "dailyMissionsDate": {
+          "type": "string",
+          "description": "KST YYYY-MM-DD date key for daily missions.",
+          "maxLength": 16
+        },
+        "dailyMissionsProgress": {
+          "type": "object",
+          "description": "Daily mission progress counters keyed by mission ID."
+        },
+        "dailyMissionsClaimed": {
+          "type": "array",
+          "description": "Claimed daily mission IDs for the current date (max 10)."
+        },
+        "gunGrades": {
+          "type": "object",
+          "description": "Weapon forge grades keyed by weapon key (1G/2G/3G/FG)."
+        },
+        "weaponSkins": {
+          "type": "object",
+          "description": "Owned and equipped cosmetic weapon skins keyed by gun/melee key (up to 180 entries)."
+        },
+        "saveTs": {
+          "type": "number",
+          "description": "Client logical save timestamp in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when cloud profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when cloud profile was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "nick",
+        "linkedAcctId",
+        "tut",
+        "coins",
+        "best",
+        "bestLv",
+        "maxStg",
+        "accountXp",
+        "equippedCustomGunId",
+        "eqSkin",
+        "eqAura",
+        "eqMelee",
+        "ownSkins",
+        "ownAuras",
+        "ownMelee",
+        "friends",
+        "seen",
+        "dailyMissionsDate",
+        "dailyMissionsProgress",
+        "dailyMissionsClaimed",
+        "gunGrades",
+        "weaponSkins",
+        "saveTs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomGunRecord": {
+      "title": "CustomGunRecord",
+      "description": "User-owned custom AI-designed weapon stored without nested arrays.",
+      "type": "object",
+      "properties": {
+        "cid": {
+          "type": "string",
+          "description": "Custom gun unique ID.",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "n": {
+          "type": "string",
+          "description": "Custom gun name.",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "cat": {
+          "type": "string",
+          "description": "Weapon category.",
+          "maxLength": 32
+        },
+        "ty": {
+          "type": "string",
+          "description": "Weapon type label.",
+          "maxLength": 32
+        },
+        "desc": {
+          "type": "string",
+          "description": "Weapon description.",
+          "maxLength": 240
+        },
+        "cal": {
+          "type": "string",
+          "description": "Caliber label.",
+          "maxLength": 32
+        },
+        "c": {
+          "type": "string",
+          "description": "Accent hex color.",
+          "maxLength": 16
+        },
+        "mech": {
+          "type": "string",
+          "description": "Weapon mechanism type.",
+          "maxLength": 20
+        },
+        "bulletKind": {
+          "type": "string",
+          "description": "Projectile type.",
+          "maxLength": 20
+        },
+        "fireMode": {
+          "type": "string",
+          "description": "Fire mode (semi/burst/auto).",
+          "maxLength": 16
+        },
+        "prompt": {
+          "type": "string",
+          "description": "Prompt used to design the custom weapon.",
+          "maxLength": 240
+        },
+        "rpm": { "type": "number" },
+        "pen": { "type": "number" },
+        "hs": { "type": "number" },
+        "knock": { "type": "number" },
+        "homing": { "type": "number" },
+        "hitSlow": { "type": "number" },
+        "silenced": { "type": "boolean" },
+        "scoped": { "type": "boolean" },
+        "dual": { "type": "boolean" },
+        "alternateFire": { "type": "boolean" },
+        "gatling": { "type": "boolean" },
+        "mag": { "type": "number" },
+        "tk": { "type": "number" },
+        "r": { "type": "number" },
+        "b": { "type": "number" },
+        "s": { "type": "number" },
+        "f": { "type": "number" },
+        "p": { "type": "number" },
+        "v": { "type": "number" },
+        "l": { "type": "number" },
+        "w": { "type": "number" },
+        "x": { "type": "number" },
+        "d": { "type": "number" },
+        "z": { "type": "number" },
+        "ml": { "type": "number" },
+        "muzzleY": { "type": "number" },
+        "parts": {
+          "type": "array",
+          "description": "Flattened 3D part descriptors (max 64 parts)."
+        },
+        "projShape": {
+          "type": "string",
+          "description": "Optional custom projectile preset or custom shape name.",
+          "maxLength": 20
+        },
+        "projGrenadeId": {
+          "type": "string",
+          "description": "Optional shop grenade ID launched by this weapon (e.g. rgn, shockwave_rgn, cryo_rgn).",
+          "maxLength": 24
+        },
+        "projColor": {
+          "type": "string",
+          "description": "Optional custom projectile hex color.",
+          "maxLength": 20
+        },
+        "projScale": {
+          "type": "number",
+          "description": "Optional projectile scale multiplier (0.4 to 3.5)."
+        },
+        "projSpin": {
+          "type": "number",
+          "description": "Optional projectile spin angular velocity (-24 to 24)."
+        },
+        "projTrail": {
+          "type": "string",
+          "description": "Optional projectile trail effect type.",
+          "maxLength": 12
+        },
+        "projDesc": {
+          "type": "string",
+          "description": "Optional human-readable projectile description.",
+          "maxLength": 120
+        },
+        "projParts": {
+          "type": "array",
+          "description": "Optional flattened 3D part descriptors for custom-sculpted projectiles (max 12 parts)."
+        },
+        "projTraits": {
+          "type": "array",
+          "description": "Optional projectile behavior trait IDs (max 10)."
+        },
+        "projBounces": {
+          "type": "number",
+          "description": "Optional bounce count for ricochet projectiles (1 to 10)."
+        },
+        "projSplitCount": {
+          "type": "number",
+          "description": "Optional split sub-projectile count (2 to 12)."
+        },
+        "projChainCount": {
+          "type": "number",
+          "description": "Optional chain lightning jump count (1 to 10)."
+        },
+        "projTraitDesc": {
+          "type": "string",
+          "description": "Optional short Korean summary of projectile behaviors.",
+          "maxLength": 120
+        },
+        "createdAtMs": { "type": "number" },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "cid",
+        "uid",
+        "n",
+        "cat",
+        "ty",
+        "desc",
+        "cal",
+        "c",
+        "mech",
+        "bulletKind",
+        "fireMode",
+        "prompt",
+        "rpm",
+        "pen",
+        "hs",
+        "knock",
+        "homing",
+        "hitSlow",
+        "silenced",
+        "scoped",
+        "dual",
+        "alternateFire",
+        "gatling",
+        "mag",
+        "tk",
+        "r",
+        "b",
+        "s",
+        "f",
+        "p",
+        "v",
+        "l",
+        "w",
+        "x",
+        "d",
+        "z",
+        "ml",
+        "muzzleY",
+        "parts",
+        "createdAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed list of admin UIDs for role lookup.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserSaveProfile" },
+      "description": "Owner-isolated player cloud save document keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/customGuns/{gunId}": {
+      "schema": { "$ref": "#/entities/CustomGunRecord" },
+      "description": "Owner-isolated AI custom weapons subcollection for a player."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Trusted admin role registry documents."
+    }
+  }
+}
