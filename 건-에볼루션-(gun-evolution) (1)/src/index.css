@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #0f1220;
+  --fg: #ffffff;
+  --card: #1d2238;
+  --acc: #ffd166;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input {
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
+}
